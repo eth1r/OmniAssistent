@@ -87,14 +87,30 @@ class AIService:
             role = item.get("role", "user")
             content_parts = item.get("content", [])
             
-            # Собираем текстовый контент
-            text_content = ""
-            for part in content_parts:
-                if part.get("type") == "input_text":
-                    text_content += part.get("text", "")
+            # Проверяем есть ли изображения
+            has_image = any(part.get("type") == "input_image" for part in content_parts)
             
-            if text_content:
-                messages.append({"role": role, "content": text_content})
+            if has_image:
+                # Формат для vision: content как массив частей
+                message_content = []
+                for part in content_parts:
+                    if part.get("type") == "input_text":
+                        message_content.append({"type": "text", "text": part.get("text", "")})
+                    elif part.get("type") == "input_image":
+                        message_content.append({
+                            "type": "image_url",
+                            "image_url": {"url": part.get("image_url", "")}
+                        })
+                messages.append({"role": role, "content": message_content})
+            else:
+                # Обычный текстовый формат
+                text_content = ""
+                for part in content_parts:
+                    if part.get("type") == "input_text":
+                        text_content += part.get("text", "")
+                
+                if text_content:
+                    messages.append({"role": role, "content": text_content})
         
         try:
             response = client.chat.completions.create(
@@ -184,7 +200,7 @@ class AIService:
                 {"type": "analyze"},
                 {
                     "type": "generate_chart",
-                    "chart_type": "histogram | bar | line",
+                    "chart_type": "histogram | bar | line | pie",
                     "x_column": "string | null",
                     "y_column": "string | null",
                 },

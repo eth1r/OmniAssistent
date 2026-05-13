@@ -1,3 +1,6 @@
+.env
+.git/
+storage/
 __pycache__/
 *.pyc
 *.pyo
@@ -6,5 +9,3 @@ __pycache__/
 .mypy_cache/
 .venv/
 venv/
-storage/uploads/*
-storage/outputs/*
