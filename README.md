@@ -15,7 +15,7 @@ AI-чат на FastAPI + Jinja2 + HTMX, который использует Open
 
 ## Настройка OpenAI
 
-Добавьте в `.env`:
+Создайте файл `.env` в корне проекта:
 
 ```env
 APP_NAME=DataAssistant
