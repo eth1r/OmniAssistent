@@ -41,6 +41,7 @@ class Settings:
     openai_api_key: str | None
     openai_model: str
     openai_max_history_messages: int
+    openai_proxy: str | None
 
 
 @lru_cache
@@ -62,4 +63,5 @@ def get_settings() -> Settings:
         openai_api_key=os.getenv("OPENAI_API_KEY"),
         openai_model=os.getenv("OPENAI_MODEL", "gpt-5-mini"),
         openai_max_history_messages=int(os.getenv("OPENAI_MAX_HISTORY_MESSAGES", "8")),
+        openai_proxy=os.getenv("OPENAI_PROXY") or None,
     )

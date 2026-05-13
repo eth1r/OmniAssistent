@@ -32,8 +32,8 @@ class ChartService:
         y_column: str | None = None,
     ) -> dict[str, Any]:
         chart_type = chart_type.lower()
-        if chart_type not in {"line", "bar", "histogram"}:
-            raise FileReadError("Поддерживаются только графики line, bar и histogram.")
+        if chart_type not in {"line", "bar", "histogram", "pie"}:
+            raise FileReadError("Поддерживаются только графики line, bar, histogram и pie.")
 
         self.file_service.ensure_storage()
         if stored_file.kind == "table":
@@ -87,6 +87,56 @@ class ChartService:
             axis.set_xlabel(selected_x)
             axis.set_ylabel("Frequency")
             description = f"Распределение значений колонки «{selected_x}»."
+        elif chart_type == "pie":
+            # Для pie chart нужны категории и значения
+            category_col = x_column or (dimension_columns or list(dataframe.columns))[0]
+            value_col = y_column or (numeric_columns[0] if numeric_columns else None)
+            
+            if value_col:
+                # Группируем по категориям и суммируем значения
+                pie_data = (
+                    dataframe[[category_col, value_col]]
+                    .copy()
+                    .dropna(subset=[category_col, value_col])
+                )
+                pie_data[value_col] = pd.to_numeric(pie_data[value_col], errors="coerce")
+                pie_data = pie_data.dropna(subset=[value_col])
+                
+                if pie_data.empty:
+                    raise FileReadError("Недостаточно данных для pie графика.")
+                
+                grouped = pie_data.groupby(category_col, dropna=True)[value_col].sum().sort_values(ascending=False)
+            else:
+                # Если нет числовой колонки, считаем количество по категориям
+                grouped = dataframe[category_col].astype(str).value_counts()
+            
+            # Ограничиваем топ-8 категорий, остальные в "Другое"
+            if len(grouped) > 8:
+                top_categories = grouped.head(8)
+                other_sum = grouped.iloc[8:].sum()
+                if other_sum > 0:
+                    grouped = pd.concat([top_categories, pd.Series({"Другое": other_sum})])
+                else:
+                    grouped = top_categories
+            
+            if grouped.empty or grouped.sum() == 0:
+                raise FileReadError("Недостаточно данных для pie графика.")
+            
+            # Строим круговую диаграмму
+            colors = ["#114b5f", "#6c8b6b", "#d06b4e", "#8d3f28", "#f4a261", "#e76f51", "#2a9d8f", "#264653"]
+            axis.pie(
+                grouped.values,
+                labels=grouped.index.astype(str),
+                autopct="%1.1f%%",
+                startangle=90,
+                colors=colors[: len(grouped)],
+            )
+            axis.set_title(f"Pie chart: {value_col or 'Count'} by {category_col}")
+            
+            if value_col:
+                description = f"Доля «{value_col}» по категориям «{category_col}»."
+            else:
+                description = f"Распределение по категориям «{category_col}»."
         elif chart_type == "line":
             if not numeric_columns:
                 raise FileReadError("Для line нужен хотя бы один числовой столбец.")
